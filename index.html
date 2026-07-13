@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cảm Ơn Em - Full Neon Glow ❤️</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Segoe UI', sans-serif;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .instruction {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 18px;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.8);
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <div class="instruction">Chuột trái để xoay không gian 3D ✨</div>
+
+    <script>
+        // --- 1. KHỞI TẠO SCENE, CAMERA, RENDERER ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 15;
+        controls.minDistance = 3;
+
+        // --- 2. TẠO NỀN GALAXY PARTICLES ---
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 3500;
+        const starPositions = new Float32Array(starsCount * 3);
+        const starColors = new Float32Array(starsCount * 3);
+
+        for(let i = 0; i < starsCount * 3; i += 3) {
+            let radius = Math.random() * 15 + 2;
+            let theta = Math.random() * Math.PI * 2;
+            let phi = Math.acos((Math.random() * 2) - 1);
+
+            starPositions[i] = radius * Math.sin(phi) * Math.cos(theta);
+            starPositions[i+1] = radius * Math.sin(phi) * Math.sin(theta);
+            starPositions[i+2] = radius * Math.cos(phi);
+
+            const mixRand = Math.random();
+            if (mixRand < 0.5) {
+                starColors[i] = 0.2; starColors[i+1] = 0.5; starColors[i+2] = 1.0; // Xanh dương
+            } else if (mixRand < 0.8) {
+                starColors[i] = 0.6; starColors[i+1] = 0.1; starColors[i+2] = 0.8; // Tím
+            } else {
+                starColors[i] = 1.0; starColors[i+1] = 1.0; starColors[i+2] = 1.0; // Trắng
+            }
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        starsGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+        const starsMaterial = new THREE.PointsMaterial({
+            size: 0.035,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.7
+        });
+        const galaxy = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(galaxy);
+
+        // --- 3. VẼ TEXTURE CHỮ NEON OUTLINE ---
+        const textCanvas = document.createElement('canvas');
+        const ctx = textCanvas.getContext('2d');
+        textCanvas.width = 1024;
+        textCanvas.height = 128;
+
+        ctx.fillStyle = 'rgba(0,0,0,0)';
+        ctx.fillRect(0, 0, textCanvas.width, textCanvas.height);
+        
+        ctx.font = 'bold 36px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        // Vẽ chữ Neon Xanh Dương Phát Sáng
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 25;
+        ctx.strokeText("Cảm ơn em đã đồng ý làm người yêu của anh", 20, 64);
+        
+        const textWidth = ctx.measureText("Cảm ơn em đã đồng ý làm người yêu của anh").width;
+
+        // Vẽ Trái Tim Đỏ Phát Sáng ở cuối dòng
+        ctx.strokeStyle = '#ff0055'; 
+        ctx.shadowColor = '#ff0000';
+        ctx.shadowBlur = 30;
+        ctx.lineWidth = 4;
+        
+        const hX = 20 + textWidth + 25;
+        const hY = 60;
+        const hSize = 15;
+
+        ctx.beginPath();
+        ctx.moveTo(hX, hY + hSize / 4);
+        ctx.bezierCurveTo(hX, hY - hSize / 2, hX - hSize, hY - hSize / 2, hX - hSize, hY + hSize / 4);
+        ctx.bezierCurveTo(hX - hSize, hY + (hSize * 0.9) / 2, hX - hSize / 2, hY + hSize, hX, hY + hSize * 1.1);
+        ctx.bezierCurveTo(hX + hSize / 2, hY + hSize, hX + hSize, hY + (hSize * 0.9) / 2, hX + hSize, hY + hSize / 4);
+        ctx.bezierCurveTo(hX + hSize, hY - hSize / 2, hX, hY - hSize / 2, hX, hY + hSize / 4);
+        ctx.closePath();
+        ctx.stroke();
+
+        const textTexture = new THREE.CanvasTexture(textCanvas);
+
+        // --- 4. TẠO CÁC LAYER CHỮ (TẤT CẢ ĐỀU SÁNG 100%) ---
+        const textLayers = [];
+        const layerCount = 12; // Bạn có thể tăng/giảm số lượng layer tại đây
+
+        // Sử dụng chung 1 chất liệu có Opacity tối đa cho tất cả các layer
+        const textMaterial = new THREE.MeshBasicMaterial({
+            map: textTexture,
+            transparent: true,
+            blending: THREE.AdditiveBlending, // Cộng hưởng ánh sáng cực mạnh khi đè lên nhau
+            side: THREE.DoubleSide,
+            opacity: 1.0 // <--- CẬP NHẬT: Tất cả các dòng chữ đều sáng rõ 100% như nhau
+        });
+
+        for (let i = 0; i < layerCount; i++) {
+            const planeGeometry = new THREE.PlaneGeometry(6, 0.75);
+            const mesh = new THREE.Mesh(planeGeometry, textMaterial);
+
+            // Bố trí vị trí ngẫu nhiên trong không gian
+            mesh.position.set(
+                (Math.random() - 0.5) * 4,          // Phân tán trục X rộng hơn chút
+                Math.random() * 10 - 2,             // Trải độ cao trục Y từ -2 đến +8
+                (Math.random() - 0.5) * 4           // Phân tầng theo trục Z tạo chiều sâu 3D
+            );
+
+            // Tốc độ rơi ngẫu nhiên của từng dòng
+            mesh.userData = {
+                speed: Math.random() * 0.012 + 0.006
+            };
+
+            scene.add(mesh);
+            textLayers.push(mesh);
+        }
+
+        // --- 5. ANIMATION LOOP ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            controls.update();
+
+            // Xoay nhẹ dải ngân hà nền
+            galaxy.rotation.y += 0.0004;
+            galaxy.rotation.x += 0.0001;
+
+            // Di chuyển chuyển động rơi của các layer chữ
+            textLayers.forEach(layer => {
+                layer.position.y -= layer.userData.speed;
+
+                // Khi rơi xuống dưới tầm nhìn (Y < -5.5), đưa dòng chữ quay lại đỉnh không gian
+                if (layer.position.y < -5.5) {
+                    layer.position.y = 5.5;
+                    layer.position.x = (Math.random() - 0.5) * 4;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // --- 6. TỰ ĐỘNG RESPONSIVE KHI THAY ĐỔI KÍCH THƯỚC TRÌNH DUYỆT ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
